@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>MindCare Admin – Chatbot</title>
+<style>
+body {
+  margin: 0;
+  font-family: Segoe UI, Arial, sans-serif;
+  background: #faf9f6;
+  display: flex;
+  height: 100vh;
+  color: #203375;
+}
+
+/* Sidebar */
+aside {
+  width: 230px;
+  background: #fdf8ef;
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+  padding: 20px;
+}
+nav a {
+  display: block;
+  padding: 10px 15px;
+  border-radius: 8px;
+  color: #203375;
+  text-decoration: none;
+  font-weight: 600;
+  margin-bottom: 5px;
+  transition: 0.2s;
+}
+nav a.active,
+nav a:hover {
+  background: #4864f7;
+  color: white;
+}
+
+/* Main */
+main {
+  flex: 1;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+h1 {
+  margin-top: 0;
+  font-size: 1.6em;
+}
+
+/* Chat Area */
+.chat {
+  flex: 1;
+  background: white;
+  border-radius: 10px;
+  padding: 15px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+.msg {
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+.user { color: #4864f7; }
+.bot { color: #203375; }
+
+/* Input */
+.input {
+  display: flex;
+  margin-bottom: 20px;
+}
+.input input {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+.input button {
+  margin-left: 5px;
+  background: #4864f7;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.input button:hover {
+  opacity: 0.9;
+}
+
+/* Panels */
+section {
+  background: white;
+  border-radius: 10px;
+  padding: 15px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 0 5px rgba(0,0,0,0.05);
+}
+section h2 {
+  margin-top: 0;
+  font-size: 1.1em;
+  color: #203375;
+}
+button.action {
+  background: #4864f7;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin-right: 5px;
+  cursor: pointer;
+}
+button.action:hover { opacity: 0.9; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+table th, table td {
+  text-align: left;
+  border-bottom: 1px solid #eee;
+  padding: 8px;
+}
+.modal {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.4);
+  justify-content:center;
+  align-items:center;
+}
+.modal-content {
+  background:white;
+  border-radius:10px;
+  padding:20px;
+  width:300px;
+}
+.modal-content input, .modal-content textarea {
+  width:100%;
+  margin-bottom:10px;
+  padding:6px;
+}
+.modal-content button {
+  background:#4864f7;
+  color:white;
+  border:none;
+  border-radius:6px;
+  padding:8px 10px;
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">💠 MindCare Admin<br><small>Administrator</small></div>
+  <nav>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="users.html">Users</a>
+    <a href="resources.html">Resources</a>
+    <a href="alerts.html">Alerts</a>
+    <a href="chatbot.html" class="active">Chatbot</a>
+    <a href="settings.html">Settings</a>
+  </nav>
+</aside>
+
+<main>
+  <h1>Chatbot Management Console</h1>
+
+  <!-- Live Chat -->
+  <section>
+    <h2>Live Chat</h2>
+    <div class="chat" id="chatBox"></div>
+    <div class="input">
+      <input id="msgInput" placeholder="Type message..." />
+      <button onclick="sendMsg()">Send</button>
+      <button onclick="clearChat()">Clear</button>
+      <button onclick="endChat()">End Session</button>
+    </div>
+  </section>
+
+  <!-- Knowledge Base -->
+  <section>
+    <h2>Knowledge Base</h2>
+    <button class="action" onclick="openModal('addModal')">Add Knowledge</button>
+    <table id="knowledgeTable">
+      <tr><th>Question</th><th>Response</th><th>Actions</th></tr>
+    </table>
+  </section>
+
+  <!-- Training -->
+  <section>
+    <h2>Train Chatbot</h2>
+    <input type="file" id="trainFile" accept=".json,.txt" />
+    <button class="action" onclick="trainData()">Upload & Train</button>
+    <div id="trainStatus"></div>
+  </section>
+
+  <!-- Chat Logs -->
+  <section>
+    <h2>Chat Logs</h2>
+    <button class="action" onclick="viewLogs()">View Logs</button>
+    <button class="action" onclick="exportLogs()">Export Logs</button>
+    <div id="logOutput"></div>
+  </section>
+
+  <!-- System Tools -->
+  <section>
+    <h2>System Tools</h2>
+    <button class="action" onclick="reEvaluate()">Re-Evaluate Knowledge</button>
+    <button class="action" onclick="resetBot()">Reset Chatbot</button>
+    <select id="personality" onchange="changePersonality()">
+      <option>Professional</option>
+      <option>Friendly</option>
+      <option>Supportive</option>
+      <option>Sarcastic</option>
+    </select>
+  </section>
+
+  <!-- Feedback -->
+  <section>
+    <h2>Admin Feedback</h2>
+    <textarea id="feedbackText" rows="2" placeholder="How well is the chatbot performing?"></textarea><br>
+    <button class="action" onclick="submitFeedback()">Submit Feedback</button>
+    <div id="feedbackStatus"></div>
+  </section>
+</main>
+
+<!-- Modal -->
+<div class="modal" id="addModal">
+  <div class="modal-content">
+    <h3>Add Knowledge</h3>
+    <input id="kQuestion" placeholder="Question" />
+    <textarea id="kAnswer" placeholder="Response"></textarea>
+    <button onclick="saveKnowledge()">Save</button>
+    <button onclick="closeModal('addModal')">Cancel</button>
+  </div>
+</div>
+
+<script>
+let knowledge = [
+  {q: "How to manage stress?", a: "Try breathing exercises and short breaks."},
+  {q: "What is MindCare?", a: "A platform to monitor user wellness."}
+];
+let chatLogs = [];
+
+function refreshKnowledge() {
+  const table = document.getElementById("knowledgeTable");
+  table.innerHTML = "<tr><th>Question</th><th>Response</th><th>Actions</th></tr>";
+  knowledge.forEach((item, i) => {
+    table.innerHTML += `<tr>
+      <td>${item.q}</td>
+      <td>${item.a}</td>
+      <td>
+        <button class='action' onclick='editKnowledge(${i})'>Edit</button>
+        <button class='action' onclick='deleteKnowledge(${i})'>Delete</button>
+      </td></tr>`;
+  });
+}
+refreshKnowledge();
+
+function openModal(id){document.getElementById(id).style.display="flex";}
+function closeModal(id){document.getElementById(id).style.display="none";}
+
+function saveKnowledge(){
+  const q=document.getElementById("kQuestion").value.trim();
+  const a=document.getElementById("kAnswer").value.trim();
+  if(!q||!a)return alert("Please fill in both fields");
+  knowledge.push({q,a});
+  refreshKnowledge();
+  closeModal("addModal");
+  alert("Knowledge added!");
+}
+
+function editKnowledge(i){
+  const newQ=prompt("Edit Question:",knowledge[i].q);
+  const newA=prompt("Edit Response:",knowledge[i].a);
+  if(newQ&&newA){knowledge[i]={q:newQ,a:newA};refreshKnowledge();}
+}
+function deleteKnowledge(i){
+  if(confirm("Delete this knowledge?")){knowledge.splice(i,1);refreshKnowledge();}
+}
+
+function sendMsg(){
+  const box=document.getElementById("chatBox");
+  const msg=document.getElementById("msgInput").value.trim();
+  if(!msg)return;
+  const time=new Date().toLocaleTimeString();
+  box.innerHTML+=`<div class='msg user'><b>You:</b> ${msg} <small>(${time})</small></div>`;
+  chatLogs.push({user:msg,bot:`I'm analyzing your message "${msg}" … Stay positive!`});
+  document.getElementById("msgInput").value='';
+  setTimeout(()=>{
+    box.innerHTML+=`<div class='msg bot'><b>Bot:</b> I'm analyzing your message "${msg}" … Stay positive!</div>`;
+    box.scrollTop=box.scrollHeight;
+  },600);
+}
+function clearChat(){document.getElementById("chatBox").innerHTML="";}
+function endChat(){if(confirm("End session?"))clearChat();}
+
+function trainData(){
+  const f=document.getElementById("trainFile").files[0];
+  if(!f)return alert("Select a file first!");
+  const status=document.getElementById("trainStatus");
+  status.innerHTML="Training in progress...";
+  setTimeout(()=>status.innerHTML="✅ Training complete!",2000);
+}
+
+function viewLogs(){
+  const out=document.getElementById("logOutput");
+  if(chatLogs.length===0){out.innerHTML="No logs yet.";return;}
+  out.innerHTML="<ul>"+chatLogs.map(l=>`<li><b>User:</b> ${l.user}<br><b>Bot:</b> ${l.bot}</li>`).join("")+"</ul>";
+}
+function exportLogs(){
+  const blob=new Blob([JSON.stringify(chatLogs,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="chatlogs.json";a.click();
+  URL.revokeObjectURL(url);
+}
+function reEvaluate(){
+  alert("Re-evaluating knowledge base…");
+  setTimeout(()=>alert("Knowledge evaluation complete! ✅"),1000);
+}
+function resetBot(){
+  if(confirm("This will clear all data. Continue?")){
+    knowledge=[];chatLogs=[];refreshKnowledge();
+    document.getElementById("chatBox").innerHTML="";
+    alert("Chatbot has been reset.");
+  }
+}
+function changePersonality(){
+  const p=document.getElementById("personality").value;
+  alert("Chatbot personality set to "+p);
+}
+function submitFeedback(){
+  const txt=document.getElementById("feedbackText").value.trim();
+  if(!txt)return alert("Enter feedback first.");
+  document.getElementById("feedbackStatus").innerHTML="Thanks for your feedback! ✅";
+  document.getElementById("feedbackText").value="";
+}
+</script>
+</body>
+</html>
